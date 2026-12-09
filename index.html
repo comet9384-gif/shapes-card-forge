@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shapes Card Forge</title>
+<style>
+:root{--bg:#0f1115;--panel:#171a21;--line:#2a2f3a;--fg:#e6e9ef;--mut:#8b93a5;--acc:#7c5cff;--ok:#3fb96f;--warn:#e0a33a;--bad:#e05a5a}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:19px;margin:0}
+header p{margin:0;color:var(--mut);font-size:13px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px;max-width:1400px;margin:0 auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mut);margin:14px 0 4px}
+label:first-of-type{margin-top:0}
+label span{color:#555}
+textarea,input{width:100%;background:#0c0e12;border:1px solid var(--line);border-radius:8px;color:var(--fg);padding:9px 10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+textarea:focus,input:focus{outline:none;border-color:var(--acc)}
+.count{font-size:12px;color:var(--mut);text-align:right;margin-top:3px}
+.count.ok{color:var(--ok)}.count.warn{color:var(--warn)}.count.bad{color:var(--bad)}
+.bar{height:4px;background:#0c0e12;border-radius:99px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .15s}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+button{background:var(--acc);border:0;color:#fff;padding:9px 14px;border-radius:8px;font-size:14px;cursor:pointer}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg)}
+button:hover{filter:brightness(1.12)}
+#out{white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#0c0e12;border:1px solid var(--line);border-radius:8px;padding:12px;min-height:320px;max-height:70vh;overflow:auto;word-break:break-word}
+.hint{font-size:12.5px;color:var(--mut);margin-top:8px;min-height:1.2em}
+</style>
+</head>
+<body>
+<header>
+  <h1>Shapes Card Forge</h1>
+  <p>Сборщик карточки для Shapes.inc: Soul + Response style + First message + Example chats</p>
+</header>
+<main>
+<section>
+<h2>Поля</h2>
+<label for="name">Имя шейпа <span>(до 80 символов)</span></label>
+<input id="name" maxlength="80" placeholder="Мира">
+<label for="soul">Soul — документ, который шейп читает перед каждым ответом</label>
+<textarea id="soul" rows="18" placeholder="## Who ..."></textarea>
+<div class="bar"><i id="soulbar"></i></div>
+<div class="count" id="soulcount"></div>
+<label for="style">Response style → Custom</label>
+<textarea id="style" rows="3" placeholder="Отвечает 2–5 предложениями, редко длиннее абзаца."></textarea>
+<div class="count" id="stylecount"></div>
+<label for="first">First message — приветствие дословно, с открытым крючком</label>
+<textarea id="first" rows="5" placeholder="40–120 слов, заканчивается вопросом, действием или ситуацией"></textarea>
+<div class="count" id="firstcount"></div>
+<label for="exU">Example chats → пользователь (только его реплики)</label>
+<textarea id="exU" rows="4" placeholder="Ты правда думаешь, карты что-то знают?"></textarea>
+<div class="count" id="exUcount"></div>
+<label for="exS">Example chats → шейп (ответ целиком, каким он должен быть)</label>
+<textarea id="exS" rows="4" placeholder="Карты не спешат — ты торопишься."></textarea>
+<div class="count" id="exScount"></div>
+<div class="btns">
+  <button id="copy">Скопировать всё (.md)</button>
+  <button id="dl" class="ghost">Скачать .md</button>
+  <button id="reset" class="ghost">Очистить</button>
+</div>
+<div class="hint">Поля сохраняются в браузере (localStorage) — можно закрыть вкладку и вернуться.</div>
+</section>
+<section>
+<h2>Собранный результат</h2>
+<div id="out"></div>
+<div class="hint" id="status"></div>
+</section>
+</main>
+<script>
+const F=['name','soul','style','first','exU','exS'];
+const L={soul:64000,style:8000,first:3000,exU:8000,exS:8000};
+const el=id=>document.getElementById(id);
+function load(){F.forEach(id=>{const v=localStorage.getItem('scf.'+id);if(v!==null)el(id).value=v;});}
+function save(){F.forEach(id=>localStorage.setItem('scf.'+id,el(id).value));}
+function cnt(id){const n=el(id).value.length,max=L[id],c=el(id+'count');if(!c)return;const extra=id==='soul'?' (цель 500–1 500 токенов ≈ 2 000–6 000 символов)':'';c.textContent=n.toLocaleString('ru-RU')+' / '+max.toLocaleString('ru-RU')+extra;c.className='count '+(n>max?'bad':n>max*0.9?'warn':'ok');if(id==='soul'){const b=el('soulbar');b.style.width=Math.min(100,n/max*100)+'%';b.style.background=n>max?'var(--bad)':n>max*0.9?'var(--warn)':'var(--acc)';}}
+function build(){const g=id=>el(id).value.trim();let md='# '+(g('name')||'Без имени')+'\n\n';md+='## Soul\n\n'+(g('soul')||'(пусто)')+'\n\n';md+='## Response style (Custom)\n\n'+(g('style')||'(пусто)')+'\n\n';md+='## First message\n\n'+(g('first')||'(пусто)')+'\n\n';md+='## Example chats\n\n**Пользователь:**\n'+(g('exU')||'(пусто)')+'\n\n**Шейп:**\n'+(g('exS')||'(пусто)')+'\n';el('out').textContent=md;return md;}
+function refresh(){F.forEach(cnt);build();save();}
+F.forEach(id=>el(id).addEventListener('input',refresh));
+el('copy').onclick=()=>{navigator.clipboard.writeText(build()).then(()=>{el('status').textContent='Скопировано в буфер обмена.';},()=>{el('status').textContent='Буфер недоступен — выдели текст справа и скопируй вручную.';});};
+el('dl').onclick=()=>{const b=new Blob([build()],{type:'text/markdown;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(el('name').value.trim()||'shape')+'-card.md';a.click();URL.revokeObjectURL(a.href);el('status').textContent='Файл скачан.';};
+el('reset').onclick=()=>{if(!confirm('Очистить все поля?'))return;F.forEach(id=>{el(id).value='';localStorage.removeItem('scf.'+id);});refresh();el('status').textContent='Поля очищены.';};
+load();refresh();
+</script>
+</body>
+</html>
